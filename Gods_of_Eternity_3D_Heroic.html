@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Gods of Eternity — Heroic Edition</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a2b;color:#fff;font-family:Georgia,serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-size:clamp(17px,4vw,27px);letter-spacing:2px;color:#f4d27c;text-shadow:0 2px 8px #000}.sub{font:10px Arial;letter-spacing:2px;color:#d9e6ff;margin-top:3px}.panel{background:#0a1428d9;border:1px solid #c7a45d99;border-radius:12px;padding:9px 12px;backdrop-filter:blur(7px);box-shadow:0 5px 22px #0007}.stats{min-width:150px;font:11px Arial}.line{display:flex;justify-content:space-between;margin:2px 0 5px}.bar{height:8px;background:#27344b;border-radius:8px;overflow:hidden;margin-bottom:6px}.fill{height:100%;width:100%}#health{background:linear-gradient(90deg,#a91f35,#ff6973)}#mana{background:linear-gradient(90deg,#145cc0,#65dcff)}
+#quest{position:absolute;top:100px;left:12px;max-width:230px;font:12px/1.4 Arial}#quest b{color:#f4d27c;display:block;margin-bottom:4px}#bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end}.actions{display:flex;gap:7px;pointer-events:auto}.action{width:56px;height:56px;border-radius:50%;border:1px solid #f4d27c;background:linear-gradient(145deg,#34496b,#111a2d);color:white;font:bold 10px Arial;box-shadow:0 4px 14px #0009}.action strong{display:block;color:#ffdc83;font-size:18px}#stick{position:absolute;bottom:22px;left:20px;width:112px;height:112px;border-radius:50%;background:#d6e5ff24;border:1px solid #d6e5ff66;pointer-events:auto;display:none}#nub{position:absolute;left:34px;top:34px;width:42px;height:42px;border-radius:50%;background:#e8f2ff99;border:1px solid white}#help{font:11px/1.5 Arial;color:#e0eaff;max-width:180px}#toast{position:absolute;bottom:95px;left:50%;transform:translateX(-50%);font:12px Arial;background:#101a2ddd;padding:8px 14px;border:1px solid #e4c36d;border-radius:20px;opacity:0;transition:opacity .2s;white-space:nowrap}#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse,#314f77aa,#050b19f2)}.card{max-width:460px;text-align:center;background:#0b1730ef;border:1px solid #d6b65f;border-radius:18px;padding:25px 22px;box-shadow:0 20px 80px #000}.card h1{color:#f4d27c;font-size:clamp(28px,7vw,44px);margin:0 0 8px;letter-spacing:2px}.card p{font:14px/1.5 Arial;color:#dbe7ff}#begin{border:0;border-radius:30px;padding:14px 28px;background:linear-gradient(90deg,#a8792a,#f5d785);font-weight:bold;font-size:16px;color:#1b1830}.tip{font:10px Arial;color:#aabbd5}@media(pointer:coarse){#stick{display:block}#help{display:none}.action{width:52px;height:52px}}
+</style></head><body><div id="game"></div><div id="hud">
+<div class="top"><div><div class="brand">GODS OF ETERNITY</div><div class="sub">HEROIC EDITION · MOUNT OLYMPUS</div></div><div class="panel stats"><div class="line"><span>HEALTH</span><b id="hptext">100 / 100</b></div><div class="bar"><div id="health" class="fill"></div></div><div class="line"><span>DIVINE POWER</span><b id="mptext">100 / 100</b></div><div class="bar"><div id="mana" class="fill"></div></div><div class="line"><span>LEVEL 1</span><span id="xp">0 XP</span></div></div></div>
+<div class="panel" id="quest"><b>DIVINE QUEST</b>Defeat the shadow beasts guarding the temple.<br><span id="kills">Beasts defeated: 0 / 3</span></div>
+<div id="bottom"><div id="help" class="panel">WASD / arrows: move<br>Drag mouse: turn camera<br>Space: Heroic Strike · E: Storm Bolt · Q: Heal</div><div id="stick"><div id="nub"></div></div><div class="actions"><button class="action" id="hit"><strong>⚔</strong>STRIKE</button><button class="action" id="power"><strong>ϟ</strong>STORM</button><button class="action" id="heal"><strong>✦</strong>HEAL</button></div></div><div id="toast"></div></div>
+<div id="start"><div class="card"><h1>GODS OF ETERNITY</h1><div style="color:#f2d58b;letter-spacing:3px;font:11px Arial">HEROIC EDITION</div><p>A bold, stylised fantasy adventure. Enter Olympus, explore the marble sanctuary and battle the shadow beasts with divine powers.</p><p class="tip">3D fantasy-inspired character design · Best in landscape mode</p><button id="begin">ENTER OLYMPUS</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x83b7df);scene.fog=new THREE.Fog(0x83b7df,55,145);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x6e563e,2.1));const sun=new THREE.DirectionalLight(0xffe7b5,3.3);sun.position.set(-30,48,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});const marble=mat(0xe9ddc2),stone=mat(0xcbb58e),gold=mat(0xe0ad3e,.3,.7),gold2=mat(0xffd76a,.26,.55),grass=mat(0x617d58),skin=mat(0xd99a6c),skin2=mat(0x8c553e),armor=mat(0x304d72,.34,.48),armorLight=mat(0x547ca1,.3,.5),red=mat(0x8c283a),leather=mat(0x54362d),dark=mat(0x242b3b),purple=mat(0x52366f),ice=new THREE.MeshBasicMaterial({color:0x6deaff});
+function mesh(parent,geo,material,x=0,y=0,z=0){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(p,x,y,z,a,b,c,m){return mesh(p,new THREE.BoxGeometry(a,b,c),m,x,y,z)}
+function ball(p,x,y,z,r,m,sx=1,sy=1,sz=1){let o=mesh(p,new THREE.SphereGeometry(r,20,16),m,x,y,z);o.scale.set(sx,sy,sz);return o}
+function cone(p,x,y,z,r,h,m){return mesh(p,new THREE.ConeGeometry(r,h,8),m,x,y,z)}
+function cylinder(p,x,y,z,rt,rb,h,m,n=16){return mesh(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
+// Olympus island
+let island=cylinder(scene,0,-4,0,82,88,8,grass,64);let plaza=mesh(scene,new THREE.CircleGeometry(35,64),marble,0,-.0,0);plaza.rotation.x=-Math.PI/2;plaza.position.y=-.02;
+let ring=mesh(scene,new THREE.TorusGeometry(35,.4,10,100),gold,0,.05,0);ring.rotation.x=Math.PI/2;
+for(let i=0;i<20;i++){let a=i/20*Math.PI*2,r=61+Math.random()*9,h=22+Math.random()*28;let m=mesh(scene,new THREE.ConeGeometry(9+Math.random()*5,h,6),mat(i%2?0x8297a6:0x71889b),Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=a;cone(scene,m.position.x,h*.88,m.position.z,5,h*.2,mat(0xeaf0f0))}
+function tree(x,z){let g=new THREE.Group();g.position.set(x,0,z);cylinder(g,0,1,0,.2,.3,2,leather);for(let j=0;j<3;j++)ball(g,0,2+j*.55,0,1.1-j*.15,mat(j%2?0x41694c:0x5d8050));scene.add(g)}
+for(let i=0;i<25;i++){let a=i/25*Math.PI*2;tree(Math.cos(a)*(27+i%3*2),Math.sin(a)*(27+i%3*2))}
+for(let i=0;i<16;i++){let a=i/16*Math.PI*2;let x=Math.cos(a)*37,z=Math.sin(a)*37;cylinder(scene,x,1,z,.42,.55,2,marble);ball(scene,x,2.2,z,.58,gold)}
+// grand temple
+box(scene,0,.15,-19,25,.8,16,marble);box(scene,0,.7,-19,23,.3,14,gold);box(scene,0,.95,-19,22,.3,13,marble);
+for(let i=0;i<9;i++)box(scene,0,-.22-i*.23,-10-i*.75,15-i*.5,.22,1.4,stone);
+box(scene,0,5,-25,25,1.1,1.5,marble);box(scene,0,7.5,-25,25,.55,1.5,gold);
+for(let x of [-9,-5,0,5,9]){cylinder(scene,x,3,-25,.65,.78,5,marble,20);cylinder(scene,x,5.6,-25,.88,.88,.3,gold);cylinder(scene,x,.55,-25,.9,.9,.3,gold)}
+let ped=mesh(scene,new THREE.ConeGeometry(13,4,3),marble,0,8.6,-25);ped.rotation.z=Math.PI/2;ped.rotation.y=Math.PI/2;ped.scale.z=.5;
+box(scene,0,9,-25,25,.35,1.8,gold);cylinder(scene,0,.55,-30,2.3,2.3,.8,gold,8);cylinder(scene,0,1.5,-30,1.2,1.2,1.2,marble,8);ball(scene,0,2.4,-30,.7,gold2);
+// decorative banners
+for(let x of [-12,12]){cylinder(scene,x,2,-19,.55,.65,4,marble);ball(scene,x,4.5,-19,.8,gold);box(scene,x,3,-19,.18,2.6,.18,gold)}
+// cloud banks
+for(let i=0;i<24;i++){let g=new THREE.Group();for(let j=0;j<4;j++)ball(g,(j-1.5)*2,Math.random()*.7,0,2.4,mat(0xf2f6fa));g.position.set((Math.random()-.5)*160,27+Math.random()*17,(Math.random()-.5)*150);scene.add(g)}
+// Hero: exaggerated heroic proportions, layered plate, pauldrons, greaves, cloak, crested helmet and sword
+const hero=new THREE.Group();scene.add(hero);const rig=new THREE.Group();hero.add(rig);
+cylinder(rig,0,1.35,0,.55,.62,.95,skin);
+ball(rig,0,2.05,0,.49,skin,1,1.12,.92);
+ball(rig,0,2.42,-.02,.5,mat(0x34251f),1.1,.55,1);
+box(rig,0,1.42,.02,1.05,.72,.65,armor);
+box(rig,0,1.48,.36,.66,.48,.12,gold);
+box(rig,0,1.05,.02,.95,.18,.62,leather);
+for(let s of [-1,1]){
+ ball(rig,s*.68,1.82,0,.42,armorLight,1.25,.85,1);
+ ball(rig,s*.68,1.9,.12,.3,gold,1.1,.65,.55);
+ cylinder(rig,s*.34,.55,0,.24,.28,.9,armor,12);box(rig,s*.34,.18,.06,.48,.3,.55,gold);
+ ball(rig,s*.34,.95,.03,.28,red,1,.6,1);
+ cylinder(rig,s*.85,1.34,0,.22,.24,.85,skin,12);
+ ball(rig,s*.88,.9,.05,.28,skin);
+ cylinder(rig,s*.88,.52,.05,.27,.28,.28,armor,12);
+ box(rig,s*.88,.54,.23,.42,.16,.12,gold);
+}
+// chest crest and straps
+box(rig,0,1.55,.39,.13,.83,.07,gold2);box(rig,0,1.72,.45,.52,.12,.08,gold2);
+for(let s of [-1,1]){let strap=box(rig,s*.2,1.63,.43,.12,.78,.09,red);strap.rotation.z=s*.28}
+// helmet brow, nose guard, plume
+box(rig,0,2.35,.38,.86,.16,.18,gold);box(rig,0,2.05,.46,.14,.42,.13,gold);
+let plume=mesh(rig,new THREE.ConeGeometry(.24,.9,10),red,0,2.87,-.04);plume.rotation.z=.15;
+for(let s of [-1,1]){let horn=mesh(rig,new THREE.ConeGeometry(.13,.52,8),gold,s*.45,2.55,-.03);horn.rotation.z=-s*.45}
+let cape=box(rig,0,1.42,-.45,.9,1.45,.12,red);cape.rotation.x=-.12;
+const sword=new THREE.Group();sword.position.set(.98,1.15,.18);sword.rotation.z=-.2;rig.add(sword);cylinder(sword,0,-.25,0,.07,.08,.5,leather,8);box(sword,0,0,0,.48,.1,.12,gold);let blade=mesh(sword,new THREE.ConeGeometry(.15,1.5,4),armorLight,0,.82,0);blade.rotation.x=Math.PI;blade.scale.z=.35;box(sword,0,.42,0,.18,.75,.1,gold);
+hero.position.set(0,0,7);
+// enemies with stylised bulky silhouettes, horns and glowing eyes
+const enemies=[];function enemy(x,z){let g=new THREE.Group();ball(g,0,1.05,0,.75,purple,1.15,1.3,.9);ball(g,0,1.98,.02,.52,dark,1.1,1,.9);for(let s of [-1,1]){ball(g,s*.22,2.03,.44,.1,ice);let h=cone(g,s*.42,2.58,.02,.2,.75,gold);h.rotation.z=-s*.4;ball(g,s*.86,1.35,0,.37,purple,1,.8,1);cylinder(g,s*.82,.7,0,.22,.28,1.2,dark)}g.position.set(x,0,z);scene.add(g);enemies.push({g,hp:80,alive:true,t:Math.random()*6})}
+enemy(-10,2);enemy(11,3);enemy(1,-5);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')strike();if(e.key.toLowerCase()==='e')storm();if(e.key.toLowerCase()==='q')heal()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let yaw=0,hp=100,mp=100,xp=0,kills=0,lastHit=0,invuln=0,stick={x:0,y:0},drag=false,lastX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX}});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+const st=document.getElementById('stick'),nub=document.getElementById('nub');let touching=false;st.addEventListener('pointerdown',e=>{touching=true;st.setPointerCapture(e.pointerId);stickMove(e)});st.addEventListener('pointermove',e=>{if(touching)stickMove(e)});st.addEventListener('pointerup',reset);st.addEventListener('pointercancel',reset);function stickMove(e){let r=st.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.hypot(dx,dy),m=Math.min(35,d);stick.x=d?dx/d*m/35:0;stick.y=d?dy/d*m/35:0;nub.style.transform=`translate(${stick.x*35}px,${stick.y*35}px)`}function reset(){touching=false;stick.x=stick.y=0;nub.style.transform=''}
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,1800)}
+function closeEnemy(){let best=null,d=7;for(let e of enemies)if(e.alive){let n=hero.position.distanceTo(e.g.position);if(n<d){d=n;best=e}}return best}
+function kill(e){e.alive=false;scene.remove(e.g);kills++;xp+=40;document.getElementById('kills').textContent=`Beasts defeated: ${kills} / 3`;toast(kills===3?'VICTORY! OLYMPUS IS SAFE!':'+40 XP · Beast defeated');if(kills===3)document.getElementById('quest').innerHTML='<b>QUEST COMPLETE</b>The shadow beasts are vanquished. Explore the sanctuary, champion.'}
+function strike(){if(performance.now()-lastHit<500)return;lastHit=performance.now();let e=closeEnemy();if(!e){toast('Move closer to a shadow beast');return}e.hp-=40;e.g.rotation.y+=.5;if(e.hp<=0)kill(e);else toast('HEROIC STRIKE!')}
+function storm(){if(mp<30){toast('Not enough divine power');return}mp-=30;let n=0;for(let e of enemies)if(e.alive&&hero.position.distanceTo(e.g.position)<13){e.hp-=60;n++;if(e.hp<=0)kill(e)}let l=new THREE.PointLight(0x65dcff,35,28);l.position.copy(hero.position).add(new THREE.Vector3(0,3,0));scene.add(l);setTimeout(()=>scene.remove(l),180);toast(n?'ZEUS’S STORM BOLT!':'Storm bolt unleashed!')}
+function heal(){if(mp<20){toast('Not enough divine power');return}mp-=20;hp=Math.min(100,hp+35);toast('DIVINE HEALING')}
+document.getElementById('hit').onclick=strike;document.getElementById('power').onclick=storm;document.getElementById('heal').onclick=heal;
+function update(dt){let f=0,s=0;if(keys.w||keys.arrowup)f++;if(keys.s||keys.arrowdown)f--;if(keys.a||keys.arrowleft)s--;if(keys.d||keys.arrowright)s++;f-=stick.y;s+=stick.x;let n=Math.hypot(f,s);if(n>1){f/=n;s/=n}let fw=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),rt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));hero.position.addScaledVector(fw,f*10*dt);hero.position.addScaledVector(rt,s*10*dt);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-32,32);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-34,30);if(n>.05){hero.rotation.y=yaw+Math.atan2(s,f);rig.position.y=Math.abs(Math.sin(performance.now()*.012))*.07}
+for(let e of enemies)if(e.alive){e.t+=dt*2;e.g.position.y=Math.sin(e.t)*.13;let d=hero.position.distanceTo(e.g.position);if(d<15&&d>2.3){let v=hero.position.clone().sub(e.g.position);v.y=0;v.normalize();e.g.position.addScaledVector(v,dt*1.2)}if(d<2.5&&performance.now()>invuln){hp=Math.max(0,hp-6);invuln=performance.now()+1000;if(hp<=0){hp=60;hero.position.set(0,0,7);toast('The gods restore you at the sanctuary')}}}
+mp=Math.min(100,mp+dt*3.5);let target=new THREE.Vector3(hero.position.x+Math.sin(yaw)*9,hero.position.y+7,hero.position.z+Math.cos(yaw)*12);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(hero.position.x,1.5,hero.position.z-2);
+document.getElementById('hptext').textContent=`${Math.round(hp)} / 100`;document.getElementById('mptext').textContent=`${Math.round(mp)} / 100`;document.getElementById('health').style.width=hp+'%';document.getElementById('mana').style.width=mp+'%';document.getElementById('xp').textContent=xp+' XP'}
+let prev=performance.now();function loop(t){requestAnimationFrame(loop);let dt=Math.min(.04,(t-prev)/1000);prev=t;update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+document.getElementById('begin').onclick=()=>{document.getElementById('start').style.display='none';toast('Welcome, champion of Olympus')};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
